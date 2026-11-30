@@ -4,6 +4,15 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+## [1.12.1] - 2026-11-30
+
+### Fixed
+- **Voice calls on Hermes installs that manage plugin packages** (Hermes 0.21.5 and later, and every
+  per-user install with its own environment): `plugin.yaml` now declares `aiortc` and `av`, so Hermes
+  installs them. Before, such an install had no voice packages and the log said
+  `Voice calls disabled: No module named 'av'`. Older Hermes versions ignore the field; their voice
+  setup is unchanged.
+
 ### Changed
 - This project is now independent of
   [Simon-Laux/hermes-deltachat-platform](https://github.com/Simon-Laux/hermes-deltachat-platform):
