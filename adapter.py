@@ -1656,6 +1656,7 @@ class DeltaChatAdapter(BasePlatformAdapter):
 
         sender_email = ""
         verified_field = None
+        key_contact = None
         if from_id:
             try:
                 contact = await self.rpc.get_contact(self.account_id, int(from_id))
@@ -1680,6 +1681,7 @@ class DeltaChatAdapter(BasePlatformAdapter):
                 self._bump_stat("keyless_messages_dropped")
                 return False
             sender_email = (contact.get("address") or "").lower()
+            key_contact = contact.get("is_key_contact")
             verified_field = contact.get("is_verified")
 
         if sender_email and not self._rate_limiter.is_allowed(sender_email):
@@ -1702,7 +1704,9 @@ class DeltaChatAdapter(BasePlatformAdapter):
         is_request = bool(chat.get("is_contact_request"))
 
         if chat_type == "Single":
-            reason = await self._dm_rejection(from_id, sender_email, verified_field)
+            reason = await self._dm_rejection(
+                from_id, sender_email, verified_field, key_contact
+            )
             if reason:
                 logger.warning("dm_policy rejected %s", sender_email)
                 return await self._reject(chat_id, reason)
@@ -1729,17 +1733,22 @@ class DeltaChatAdapter(BasePlatformAdapter):
         return True
 
     async def _dm_rejection(
-        self, from_id, sender_email, verified_field
+        self, from_id, sender_email, verified_field, key_contact=None
     ) -> Optional[str]:
         """Why dm_policy refuses this contact (message or call), or None."""
-        # why: core >= 2.6x dropped Contact.is_verified, so the key is absent
-        # (None), not False. Only then require the SecureJoin-completion
-        # marker recorded by _record_securejoin_pairing. A present
-        # is_verified (older core) stays authoritative. Fail-closed.
-        if verified_field is not None:
-            is_paired = bool(verified_field)
-        else:
+        # why: the SecureJoin-completion marker (_record_securejoin_pairing) is
+        # the proof the contact scanned our code. Newer cores dropped
+        # Contact.is_verified; core 2.59 still sends it, false for contacts that
+        # did scan, so there the marker has to count too. It counts for a key
+        # contact: its id belongs to one key, and another key is another
+        # contact. For any other contact a present is_verified (older core)
+        # stays authoritative. Fail-closed.
+        if verified_field:
+            is_paired = True
+        elif verified_field is None or key_contact is True:
             is_paired = bool(from_id) and await self._is_securejoin_paired(from_id)
+        else:
+            is_paired = False
         return self._check_dm(sender_email, is_paired)
 
     async def _sender_allowed(
@@ -1771,7 +1780,7 @@ class DeltaChatAdapter(BasePlatformAdapter):
             reason = self._check_group(email)
         else:
             reason = await self._dm_rejection(
-                from_id, email, contact.get("is_verified")
+                from_id, email, contact.get("is_verified"), contact.get("is_key_contact")
             )
         if reason:
             return False

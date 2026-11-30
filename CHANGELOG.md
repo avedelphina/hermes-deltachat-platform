@@ -4,6 +4,14 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+## [1.12.2] - 2026-11-30
+
+### Fixed
+- **A contact who scanned the invite is no longer refused on Delta Chat core 2.59** with
+  `dm_policy: pairing`. That core still reports `is_verified`, false for such contacts, and the plugin
+  took that as final instead of reading its SecureJoin marker. The marker now counts for key contacts;
+  for other contacts a reported `is_verified` stays authoritative.
+
 ## [1.12.1] - 2026-11-30
 
 ### Fixed

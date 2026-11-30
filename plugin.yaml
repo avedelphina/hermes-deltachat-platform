@@ -1,7 +1,7 @@
 name: deltachat-platform
 label: Delta Chat
 kind: platform
-version: 1.12.1
+version: 1.12.2
 description: Delta Chat messaging platform adapter for Hermes Agent. Supports text, webxdc mini apps, voice messages, images, and videos.
 author: Tomas Kracmar (originally by Simon Laux)
 # Voice calls (call_handler.py). Hermes installs these into its own environment on installs that
