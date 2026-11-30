@@ -894,6 +894,15 @@ class TestPairingWithoutIsVerified:
         assert await self._gate(platform_config, mock_rpc, contact) is False
 
     @pytest.mark.asyncio
+    async def test_marker_counts_when_a_key_contact_is_reported_unverified(
+        self, platform_config, mock_rpc
+    ):
+        # Core 2.59 still sends is_verified, false for contacts that scanned the code.
+        contact = {"address": "u@example.com", "is_verified": False, "is_key_contact": True}
+        assert await self._gate(platform_config, mock_rpc, contact) is True
+        assert await self._gate(platform_config, mock_rpc, contact, marker="") is False
+
+    @pytest.mark.asyncio
     async def test_marker_read_failure_rejected(self, platform_config, mock_rpc):
         contact = {"address": "u@example.com"}
         platform_config.extra = {"dm_policy": "pairing"}
